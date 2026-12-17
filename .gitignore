@@ -17,3 +17,24 @@ __pycache__/
 
 # Log files
 *.log
+
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Django database
+db.sqlite3
+
+# Jupyter Notebook
+.ipynb_checkpoints/

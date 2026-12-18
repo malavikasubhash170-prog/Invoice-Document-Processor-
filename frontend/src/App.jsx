@@ -1,121 +1,192 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+
+import { useState, useRef, useEffect } from 'react'
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [selectedFile, setSelectedFile] = useState(null)
+  const [errorMessage, setErrorMessage] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
+  const [processingMessage, setProcessingMessage] = useState('')
+  const [apiMessage, setApiMessage] = useState('')
+
+  const fileInputRef = useRef(null)
+
+  useEffect(() => {
+  fetch('http://127.0.0.1:8000/invoices/api/')
+    .then((response) => response.json())
+    .then((data) => {
+      setApiMessage(data.message)
+    })
+    .catch((error) => {
+      console.error('API Error:', error)
+      setApiMessage('Unable to connect to Django')
+    })
+}, [])
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="dashboard">
 
-      <div className="ticks"></div>
+      <aside className="sidebar">
+        <h2>InvoiceFlow</h2>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        <nav>
+          <p>Dashboard</p>
+          <p>Invoices</p>
+          <p>Upload Invoice</p>
+          <p>Settings</p>
+        </nav>
+      </aside>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <main className="main-content">
+        <h1>Dashboard</h1>
+        <p>Welcome to your Invoice Processing System.</p>
+
+        {apiMessage && (
+  <p className="success-message">
+    Django says: {apiMessage}
+  </p>
+)}
+
+        {/* Summary cards */}
+        <div className="summary-cards">
+          <div className="card">
+            <h3>Total Invoices</h3>
+            <h2>120</h2>
+          </div>
+
+          <div className="card">
+            <h3>Processed Invoices</h3>
+            <h2>85</h2>
+          </div>
+
+          <div className="card">
+            <h3>Pending Review</h3>
+            <h2>35</h2>
+          </div>
+        </div>
+
+        {/* Upload section */}
+        <div className="upload-section">
+          <h2>Upload Invoice</h2>
+          <p>Select an invoice document to begin processing.</p>
+
+          <div className="upload-box">
+            <h3>Upload your invoice</h3>
+            <p>Supported formats: PDF, JPG and PNG</p>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png"
+              onChange={(event) => {
+                const file = event.target.files[0]
+
+                if (!file) return
+
+                const allowedTypes = [
+                  'application/pdf',
+                  'image/jpeg',
+                  'image/png'
+                ]
+
+                const maxSize = 10 * 1024 * 1024
+
+                setProcessingMessage('')
+
+                if (!allowedTypes.includes(file.type)) {
+                  setErrorMessage(
+                    'Invalid file type! Please select a PDF, JPG or PNG file.'
+                  )
+                  setSuccessMessage('')
+                  setSelectedFile(null)
+                  event.target.value = ''
+                } else if (file.size > maxSize) {
+                  setErrorMessage(
+                    'File is too large! Maximum allowed size is 10 MB.'
+                  )
+                  setSuccessMessage('')
+                  setSelectedFile(null)
+                  event.target.value = ''
+                } else {
+                  setErrorMessage('')
+                  setSuccessMessage('Invoice selected successfully!')
+                  setSelectedFile(file)
+                }
+              }}
+            />
+
+            {/* Error message */}
+            {errorMessage && (
+              <p className="error-message">{errorMessage}</p>
+            )}
+
+            {/* Success message */}
+            {successMessage && (
+              <p className="success-message">{successMessage}</p>
+            )}
+
+            {/* Selected file and review section */}
+            {selectedFile && (
+              <div>
+                <p>Selected file: {selectedFile.name}</p>
+
+                <p>
+                  File size: {(selectedFile.size / 1024).toFixed(2)} KB
+                </p>
+
+                <h3>Invoice Review</h3>
+
+                <p>
+                  Review your selected invoice before processing.
+                </p>
+
+                <div className="invoice-details">
+                  <h4>Invoice Details</h4>
+                  <p>Invoice Number: Not extracted yet</p>
+                  <p>Invoice Date: Not extracted yet</p>
+                  <p>Supplier Name: Not extracted yet</p>
+                  <p>Customer Name: Not extracted yet</p>
+                  <p>Total Amount: Not extracted yet</p>
+                </div>
+
+                {/* Continue button */}
+                <button
+                  onClick={() => {
+                    setProcessingMessage(
+                      'Your invoice is ready for processing!'
+                    )
+                  }}
+                >
+                  Continue to Processing
+                </button>
+
+                {/* Processing message */}
+                {processingMessage && (
+                  <p className="success-message">
+                    {processingMessage}
+                  </p>
+                )}
+
+                {/* Remove file button */}
+                <button
+                  onClick={() => {
+                    setSelectedFile(null)
+                    setErrorMessage('')
+                    setSuccessMessage('')
+                    setProcessingMessage('')
+                    fileInputRef.current.value = ''
+                  }}
+                >
+                  Remove File
+                </button>
+              </div>
+            )}
+
+          </div>
+        </div>
+      </main>
+
+    </div>
   )
 }
 
